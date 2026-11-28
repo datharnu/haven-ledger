@@ -143,6 +143,8 @@ Adding a `memo.length <= 140` check in Solidity would have caught long notes bef
 Everything below runs on QoreChain Diana (`qorechain-diana`, EVM chain ID `9800`) using test fUSD. If the live testnet RPC is unreachable, `/verify` reports `"Could not reach the testnet"` rather than a false pass (see [Known limits](#known-limits)).
 
 1. Browser cross-lane verification (no wallet, no setup): open [haven-ledger-nine.vercel.app/verify](https://haven-ledger-nine.vercel.app/verify) and click Verify both lanes to check all 7 scenes across EVM and Native CosmWasm live. Further down the same page, Verify the QOR ledger checks the QOR ledger's 6 scenes, including each payout's Native bank balance change.
+
+   *What it can't show:* Scene 7 (an unlisted bridge target) was refused before broadcast, so it has no hash to read (the page reports "1 has no hash"); the page re-checks recorded scenes and does not run a new payout; and a third-party reader that skips the receipt's sender check is still exposed (see [Known limits](#known-limits)).
 2. One-command hash verification from a clone (no keys):
    ```bash
    git clone --recurse-submodules https://github.com/datharnu/haven-ledger
