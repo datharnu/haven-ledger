@@ -1,4 +1,5 @@
 import { SpoofCard } from "@/components/spoof-card";
+import { StealPanel } from "@/components/steal-panel";
 import { VerifyDesk } from "@/components/verify-desk";
 import scenes from "@/lib/fixtures/scenes.json";
 import { hasQorScenes, qorScenes } from "@/lib/qor-scenes";
@@ -17,6 +18,13 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
         Each scene is read from the testnet. The page decodes the call, checks the payer&apos;s ML-DSA-87 signature, and
         reads the Native receipt through this site. A receipt counts only when its sender is the ledger&apos;s own qor1 address
         (<span className="num text-[14px] break-all text-ink">{scenes.ledgerAccount}</span>). A failure to reach the testnet is not a pass. Nothing is sent.
+      </p>
+      <p className="mt-3 max-w-[62ch] text-[16px] leading-[1.6] text-muted">
+        These scenes were recorded. To trigger something yourself,{" "}
+        <a href="#steal" className="text-ink underline underline-offset-4">
+          try to steal it
+        </a>
+        : live simulations of forged, replayed and redirected payouts against the deployed contracts.
       </p>
       <div className="mt-8">
         <VerifyDesk autostart={params.check === "1"} />
@@ -38,6 +46,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
           </div>
         </section>
       ) : null}
+      <StealPanel />
       <SpoofCard />
     </main>
   );

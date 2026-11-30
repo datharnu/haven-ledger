@@ -17,3 +17,18 @@ test("verify both lanes against the live testnet", async ({ page }) => {
   overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test("try to steal it against the live testnet", async ({ page }) => {
+  test.skip(process.env.HAVEN_LIVE_VERIFY !== "1", "Set HAVEN_LIVE_VERIFY=1 to read the testnet.");
+  test.setTimeout(180_000);
+  await page.goto("/verify#steal");
+  await page.getByRole("button", { name: "Run every attempt" }).click();
+  const panel = page.locator("#steal");
+  // Every attack reverts with the contract's own error, and every control call succeeds. Nothing else is accepted.
+  await expect(panel.getByText("Refused by the contract")).toHaveCount(5, { timeout: 170_000 });
+  await expect(panel.getByText("Unexpected answer")).toHaveCount(0);
+  await expect(panel.getByText("Could not reach the testnet")).toHaveCount(0);
+  await expect(panel.getByText("Control: succeeded")).toHaveCount(4);
+  await expect(panel.getByText("SignatureInvalid()")).toHaveCount(9);
+  await expect(panel.getByText(/^Expired\(deadline=1795340136\)$/)).toBeVisible();
+});
