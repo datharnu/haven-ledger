@@ -20,9 +20,11 @@ A payer pays a contractor in fUSD or QOR on QoreChain's EVM side, and an auditor
 
 **QoreChain pieces.** Windows scoped to `[ledger, 0x…0901]`, opened by hybrid ML-DSA-87 transactions; payer key registered with proof of possession; fUSD via `MsgConvertCoin`; `@qorechain/sdk`, `@qorechain/evm` and `@qorechain/pqc`.
 
+**Native path.** The payer can also pay from the Native side: one hybrid-signed `MsgCrossVMCall` from its own account runs `pay` on the EVM, and the ledger writes its receipt through the bridge, Native → EVM → Native in one transaction, with an optional bank `MsgSend` that is undone if the call fails. Recorded 30 November 2026: receipts #82 and #83 written by the ledger from the payer's own Native transactions, and two failing twins (code 14) that left nonce and balances unchanged, a 0.5 QOR bank send included.
+
 **Web.** Next.js `/verify` reads EVM, Native CosmWasm and Native bank live and rejects a labelled spoofed receipt.
 
-**Testing.** 67 Foundry tests (fuzz, invariants), 18 TypeScript, 30 web; `npm run evidence` 47 passed, 0 failed; `npm run reconcile` 2 matched, 0 mismatched per ledger.
+**Testing.** 67 Foundry tests (fuzz, invariants), 28 TypeScript, 57 web; `npm run evidence` 51 passed, 0 failed; `npm run reconcile` 2 matched (fUSD) and 4 matched (QOR, two from native `MsgCrossVMCall`), 0 mismatched.
 
 **Limits.** Testnet only, no external audit. Anyone can write to `qday-receipts`, so a reader must check the receipt sender, as `/verify` and `reconcile` do.
 
@@ -50,6 +52,7 @@ Unticked:
 | Feature | Tick | How it verifies | Evidence |
 | --- | --- | --- | --- |
 | Cross-VM, EVM to Native | ✅ | **Verified** (confirmed by the organisers) | `HavenLedger` calls `0x…0901` inside `pay`; Scene 1 `0x915c5f80…68a3` (Cosmos `F83F2522…6747`) wrote receipt #4; QOR Scene 1 `0xc41d45e3…aa3e` wrote #11. `src/HavenLedger.sol:17`, `src/HavenLedgerQor.sol:20` |
+| Cross-VM, Native to EVM (`MsgCrossVMCall`) | ✅ | Auto: a native `MsgCrossVMCall` signed by a listed address. **List the payer `qor1fw43p6292ljewm7l2hxtu47jd8v66hmkyajz4q` on the page** (section 6) so the checker attributes these to the project, not to `spike` | Payer's hybrid-signed `MsgCrossVMCall` into `HavenLedgerQor.pay` `341B2B16…30BE` (receipt #82) and failing twin `845938AA…AB19`; bank `MsgSend` + call `39368BFD…E75D` (receipt #83) and failing twin `7030605B…C629` (`deployments/native/`) |
 | Approved Native contracts | ✅ | Declared, **checked by hand** (auto-verify only covers codes 859–863; `qday-receipts` is code 865) | `qday-receipts` `qor1xjayq5…gltw8` is in `bridge_allowed_targets`, pinned to code 865 (`/qorechain/crossvm/v1/params`); unlisted target refused, Scene 7 (`deployments/preflight.json`) |
 | EVM window (incl. scoped) | ✅ | Auto | Scoped `[ledger, 0x…0901]` (`scripts/scenes.ts:291`); Scene 1 open `49702ECC…E88E` |
 | Hybrid ML-DSA-87 transactions | ✅ | Auto | Every window open/close (`pqc` tier), README "Window open and close hashes" |
@@ -98,6 +101,10 @@ Same rows as the README [Proof table](https://github.com/datharnu/haven-ledger#p
 | **Refused.** Junk ML-DSA-87 signature: `SignatureInvalid`, 0 fUSD moved, count stayed 4 | `0x5db0afa49e3ec28c2359ca3c1a40b0ec5538ecdd54894f82b8f0c15cbd0fbfad` | [explorer](https://explore.qore.network/tx/49FD7426E13375D24B2EF25493847484159CED3EE6A9D74E85D44B55E10AE4B4) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs?query=ethereum_tx.ethereumTxHash%3D%270x5db0afa49e3ec28c2359ca3c1a40b0ec5538ecdd54894f82b8f0c15cbd0fbfad%27) |
 | **Success (refund).** fUSD ledger refunds 200,000 base units to the payer with receipt #5 | `0x78a95df330323747e9def24189446977a70869af091545ca6f4c420d34ec490d` | [explorer](https://explore.qore.network/tx/49D61F13109838179256FB120D1377ECF4F0CCCB3FFF560D41AA6612A9C5B98C) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs?query=ethereum_tx.ethereumTxHash%3D%270x78a95df330323747e9def24189446977a70869af091545ca6f4c420d34ec490d%27) |
 | **Success (QOR refund).** 2 QOR back to the payer (Native bank 82,370,000 → 84,370,000 uqor) with receipt #12 | `0xfaf94ebef57f91fda050b954c6437739e344696167b7cc5c68dd6c18554e7433` | [explorer](https://explore.qore.network/tx/9D9029B0C0B49545DAD57C3FB020C0BCB2EF2C7FC5A92A03F83E86B0C0405A24) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs?query=ethereum_tx.ethereumTxHash%3D%270xfaf94ebef57f91fda050b954c6437739e344696167b7cc5c68dd6c18554e7433%27) |
+| **Native → EVM → Native.** The payer's own hybrid-signed `MsgCrossVMCall` runs `HavenLedgerQor.pay` (0.1 QOR, payee bank +100,000 uqor); the ledger writes receipt #82 through `0x…0901`, one Native tx, block 11028651 | `341B2B16C58686556006F6728C7D3F851E83048D484DFD06A19415056DA830BE` | [explorer](https://explore.qore.network/tx/341B2B16C58686556006F6728C7D3F851E83048D484DFD06A19415056DA830BE) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/341B2B16C58686556006F6728C7D3F851E83048D484DFD06A19415056DA830BE) |
+| **Rolled back, Native → EVM → Native.** Same call, note refused by `qday-receipts`: whole Native tx refused in block 11028668 (code 14), nonce stayed 3, balances +0 | `845938AA411F76A9A9ED0C47D31B1D50019E476888DC71999CA96A66CF66AB19` | [explorer](https://explore.qore.network/tx/845938AA411F76A9A9ED0C47D31B1D50019E476888DC71999CA96A66CF66AB19) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/845938AA411F76A9A9ED0C47D31B1D50019E476888DC71999CA96A66CF66AB19) |
+| **Bank send + call, one Native tx.** `MsgSend` 0.5 QOR to the ledger + `MsgCrossVMCall` pay 0.2 QOR, both kept in block 11028678: receipt #83, ledger bank +300,000 uqor, payee +200,000 | `39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D` | [explorer](https://explore.qore.network/tx/39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D) |
+| **Rolled back across both messages.** `MsgSend` 0.5 QOR + `MsgCrossVMCall` pay 10 QOR: `InsufficientBalance` after the receipt; block 11028689 refused it (code 14), receipt and bank send both undone (ledger and payee +0, nonce stayed 4) | `7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629` | [explorer](https://explore.qore.network/tx/7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629) |
 
 All scenes, window hashes, gas and fees: README "Evidence: deploy, fund, and all seven scenes" and "Evidence: QOR ledger".
 
@@ -105,7 +112,7 @@ All scenes, window hashes, gas and fees: README "Evidence: deploy, fund, and all
 
 - Repository (Apache-2.0): https://github.com/datharnu/haven-ledger
 - Live demo: https://haven-ledger-nine.vercel.app (record) · https://haven-ledger-nine.vercel.app/verify (Verify both lanes, Verify the QOR ledger; no wallet)
-- Video (2:46): https://drive.google.com/file/d/1YuR6Qxvw3hu0RyfVZHXfCtITZ4FG69k4/view
+- Video (2:56): https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view
 - For judges:
   - Judge it in 5 minutes: https://github.com/datharnu/haven-ledger#judge-it-in-5-minutes
   - Proof table (Cross-VM evidence for the manual check, full hashes and links): https://github.com/datharnu/haven-ledger#proof-table
@@ -119,5 +126,5 @@ All scenes, window hashes, gas and fees: README "Evidence: deploy, fund, and all
 > **Haven Ledger** (Cross-VM): every EVM payout writes its Native receipt in the same transaction, or neither lane changes.
 > `HavenLedger` (fUSD) and `HavenLedgerQor` (native QOR) call the approved `qday-receipts` contract (code 865) through bridge `0x…0901` inside `pay`/`refund`. Each payout needs the payer's fresh ML-DSA-87 signature (`pqcVerify`) and can only reach the payer or payee fixed at creation.
 > Rollback proven live on Diana, both ways: a Native refusal reverted the EVM payout, and an EVM failure undid a receipt already written. A 1 QOR payout raised the payee's Native bank balance by 1,000,000 uqor with receipt #11 in one tx.
-> Try it, no wallet: https://haven-ledger-nine.vercel.app/verify · `npm run evidence` 47/47, `npm run reconcile` 2 matched per ledger
-> Repo: https://github.com/datharnu/haven-ledger · Video: https://drive.google.com/file/d/1YuR6Qxvw3hu0RyfVZHXfCtITZ4FG69k4/view
+> Try it, no wallet: https://haven-ledger-nine.vercel.app/verify · `npm run evidence` 51/51, `npm run reconcile` 2 + 4 matched, 0 mismatched
+> Repo: https://github.com/datharnu/haven-ledger · Video: https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view

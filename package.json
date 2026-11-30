@@ -18,6 +18,7 @@
     "deploy:qor": "tsx scripts/deploy-qor.ts",
     "fund-ledger:qor": "tsx scripts/fund-ledger-qor.ts",
     "scenes:qor": "tsx scripts/scenes-qor.ts",
+    "native": "tsx scripts/native-calls.ts",
     "evidence": "tsx scripts/evidence.ts",
     "reconcile": "tsx scripts/reconcile.ts"
   },

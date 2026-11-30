@@ -19,6 +19,7 @@ import { NATIVE_QOR, PAY, PAY_QOR, REFUND, REFUND_QOR, argsHash, commitmentOf, n
 import { evmClient } from "./lib/chain.js";
 import { UQOR_WEI, bankDelta } from "./lib/native.js";
 import { QOR_ARTIFACT, QOR_DEPLOY, qorLedgerDoc, qorLedgerExists } from "./lib/qor.js";
+import { NATIVE_DIR, nativeRecords, verifyNativeRecord } from "./lib/xvm.js";
 
 const LEDGER_ACCOUNT = "qor1fdhya5x2lxyecp7fjgk7kzu95fgyu6gcs40yzu";
 const compiled = JSON.parse(readFileSync("out/HavenLedger.sol/HavenLedger.json", "utf8")) as { abi: Abi };
@@ -347,6 +348,32 @@ async function checkQor(): Promise<void> {
   await checkRefs(refs, ledger, profile);
 }
 
+/**
+ * The payer's own hybrid-signed `MsgCrossVMCall`s into the QOR ledger (`deployments/native/`). Each
+ * is a Native transaction: its two Cross-VM hops and the receipt are read from the block, the
+ * payer's ML-DSA-87 signature is checked against `pqcKeyStatus`, and the bank changes at its height.
+ */
+async function checkNative(): Promise<void> {
+  const records = nativeRecords();
+  if (records.length === 0 || !qorLedgerExists()) {
+    console.log(`skip  ${NATIVE_DIR} has no recorded native MsgCrossVMCall yet`);
+    return;
+  }
+  const qor = qorLedgerDoc();
+  const key = await readMlDsaKey(testnetClient(), qor.payer);
+  requireMlDsaKey(key);
+  const pubkey = hexToBytes(key.pubkey);
+  for (const record of records) {
+    try {
+      const verdict = await verifyNativeRecord(record, qor, pubkey);
+      pass(`native ${record.scene} ${verdict.lines.join("; ")}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      fail(`native ${record.scene} ${message.replace(/0x[0-9a-fA-F]{80,}/g, "0x…").split("\n")[0]?.slice(0, 400) ?? "failed"}`);
+    }
+  }
+}
+
 async function main(): Promise<void> {
   const ledger = ledgerDoc();
   const { refs, scene7 } = loadDocs(false);
@@ -354,6 +381,7 @@ async function main(): Promise<void> {
   pass("Refused before broadcast");
   await checkRefs(refs, ledger, FUSD);
   await checkQor();
+  await checkNative();
   const passed = results.filter((result) => result.ok).length;
   const failed = results.length - passed;
   console.log(`${passed} passed, ${failed} failed`);

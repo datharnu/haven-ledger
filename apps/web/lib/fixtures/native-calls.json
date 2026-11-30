@@ -1,0 +1,52 @@
+{
+  "recordedOn": "30 November 2026",
+  "network": "qorechain-diana",
+  "chainId": 9800,
+  "ledger": "0x087180B80f356AAFB772b091fa7CE5C03675919b",
+  "ledgerAccount": "qor1ppccpwq0x442ldmjkzgl5l89cqm8tyvm3recw3",
+  "payer": {
+    "qor": "qor1fw43p6292ljewm7l2hxtu47jd8v66hmkyajz4q",
+    "evm": "0x4bAb10E94557E5976FDf55cCbe57D269d9Ad5f76"
+  },
+  "payee": {
+    "qor": "qor1yfs8uxwhq9ammnu5eeafk3r0387k94fs82n86g",
+    "evm": "0x22607e19d7017bBdCf94Ce7a9B446F89fD62d530"
+  },
+  "receipts": "qor1xjayq5ev55tkzpml9klxwyshr7gdrha0nurha9jhm0f0gdckksgs3gltw8",
+  "calls": [
+    {
+      "scene": 1,
+      "title": "MsgCrossVMCall: pay the payee 0.1 QOR",
+      "hash": "341B2B16C58686556006F6728C7D3F851E83048D484DFD06A19415056DA830BE",
+      "outcome": "landed",
+      "record": "Code 0 in block 11028651. Receipt 82 from the ledger. Bank at 11028651: payee 100000, ledger -100000 uqor."
+    },
+    {
+      "scene": 2,
+      "title": "MsgCrossVMCall with a note the receipt book refuses",
+      "hash": "845938AA411F76A9A9ED0C47D31B1D50019E476888DC71999CA96A66CF66AB19",
+      "outcome": "rolled-back",
+      "record": "Code 14 (crossvm) in block 11028668: Error cross-VM call failed: the note must be 1 to 140 characters: execute wasm contract failed: CosmWasm contract execution failed. Bank at 11028668: payee 0, ledger 0 uqor."
+    },
+    {
+      "scene": 3,
+      "title": "MsgSend 0.5 QOR to the ledger + MsgCrossVMCall: pay the payee 0.2 QOR",
+      "hash": "39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D",
+      "outcome": "landed",
+      "send": {
+        "uqor": "500000"
+      },
+      "record": "Code 0 in block 11028678. Receipt 83 from the ledger. Bank at 11028678: payee 200000, ledger 300000 uqor."
+    },
+    {
+      "scene": 4,
+      "title": "MsgSend 0.5 QOR to the ledger + MsgCrossVMCall: pay 10 QOR the ledger does not hold",
+      "hash": "7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629",
+      "outcome": "rolled-back",
+      "send": {
+        "uqor": "500000"
+      },
+      "record": "Code 14 (crossvm) in block 11028689: InsufficientBalance 2200000000000000000 10000000000000000000. Bank at 11028689: payee 0, ledger 0 uqor."
+    }
+  ]
+}

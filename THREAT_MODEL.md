@@ -44,6 +44,8 @@ fUSD can go only to the payer or the payee fixed at creation. Each payout needs 
 
 The invariant run drives honest, forged, replayed and oversized calls through a bridge that sometimes lies. After each run, every transfer out of the ledger went to the payer or the payee, the Native receipt count equalled the payout count, each receipt named the ledger and carried its payout's commitment, and the balance matched the payouts. [`invariant_fundsGoOnlyToPayerOrPayee`, `invariant_onePayoutPerNativeReceipt`]
 
+**A payout made from the Native side.** The payer can send `pay` as a Native `MsgCrossVMCall` from its own account, signed with its secp256k1 and ML-DSA-87 keys (see `docs/SPEC.md`). The contract runs the same checks: the transaction's hybrid signature is not a substitute for the payout signature, which is still verified by `pqcVerify` against the payer's registered key. A failing call fails the whole Native transaction, so a bank `MsgSend` carried with it is undone too. Simulated on 30 November 2026 through `/cosmos/tx/v1beta1/simulate` (nothing broadcast): a note the book refuses and a short balance both failed at the `MsgCrossVMCall` message. Broadcast on 30 November 2026 (`deployments/native/`): the payer's pay `341B2B16C58686556006F6728C7D3F851E83048D484DFD06A19415056DA830BE` (block 11028651, receipt 82) and bank send + pay `39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D` (block 11028678, receipt 83) landed; the refused note `845938AA411F76A9A9ED0C47D31B1D50019E476888DC71999CA96A66CF66AB19` (block 11028668) and the short balance after the receipt `7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629` (block 11028689) failed with code 14, leaving the ledger nonce, the receipt count and the payee and ledger bank balances unchanged, the 500,000 uqor bank send included.
+
 ## Not protected
 
 **The payer.** A payer who signs a payout gets that payout. The ledger does not judge whether it was deserved.
@@ -51,6 +53,8 @@ The invariant run drives honest, forged, replayed and oversized calls through a 
 **`qday-receipts` is shared.** Anyone can write a receipt into it. A receipt belongs to the ledger only if its sender is the ledger's `qor1` name. A reader who skips that check can be fooled.
 
 **The bridge and the chain.** The ledger trusts the precompile to call the named contract, to report the real sender, and to undo the Native write when the EVM reverts. Scene 1 showed the sender of a contract call is the ledger's own `qor1`. Scene 3 showed a reverted pay left the receipt count at 4. The earlier account `eth_call` is not that proof.
+
+**Log-only readers.** A payout sent through a Native `MsgCrossVMCall` emits `Moved` inside the EVM, but Diana keeps no Ethereum transaction or log for a Native → EVM call (checked on 30 November 2026 against Mentari's case H block). An indexer that counts only `Moved` logs misses such payouts. `npm run reconcile` takes them from `payout(i)` and the recorded Native transaction, and still matches every receipt both ways.
 
 **Metadata.** Amounts, memos, parties and commitments are public on both lanes.
 

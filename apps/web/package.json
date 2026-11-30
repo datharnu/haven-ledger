@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "smoke": "playwright test",
-    "fixture:qor": "tsx scripts/qor-fixture.ts"
+    "fixture:qor": "tsx scripts/qor-fixture.ts",
+    "fixture:native": "tsx scripts/native-fixture.ts"
   },
   "dependencies": {
     "@fontsource/familjen-grotesk": "5.3.0",

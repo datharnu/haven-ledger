@@ -1,3 +1,4 @@
+import { NativePanel } from "@/components/native-panel";
 import { SpoofCard } from "@/components/spoof-card";
 import { StealPanel } from "@/components/steal-panel";
 import { VerifyDesk } from "@/components/verify-desk";
@@ -46,6 +47,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
           </div>
         </section>
       ) : null}
+      <NativePanel />
       <StealPanel />
       <SpoofCard />
     </main>

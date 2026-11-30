@@ -64,7 +64,7 @@ export function loadAccount(name: string): Promise<UnifiedAccount> {
   return deriveUnifiedAccount(readMnemonic(name));
 }
 
-async function accountSequence(account: UnifiedAccount): Promise<{ accountNumber: bigint; sequence: bigint }> {
+export async function accountSequence(account: UnifiedAccount): Promise<{ accountNumber: bigint; sequence: bigint }> {
   const [res, nonce] = await Promise.all([
     fetch(`${TESTNET.rest}/cosmos/auth/v1beta1/accounts/${account.cosmos}`, { headers: { "user-agent": "haven-ledger" } }),
     evmClient().getTransactionCount({ address: account.evm as Address, blockTag: "pending" }),

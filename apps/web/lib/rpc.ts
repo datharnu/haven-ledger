@@ -74,3 +74,20 @@ export async function browserBank(account: string, height: bigint): Promise<bigi
   if (body.balance?.denom !== "uqor" || typeof amount !== "string" || !/^[0-9]+$/.test(amount)) throw new NetworkError();
   return BigInt(amount);
 }
+
+/** One recorded Native transaction, through this site's allowlisted proxy. */
+export async function browserNativeTx(hash: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(`/native-tx/${hash}`);
+  } catch {
+    throw new NetworkError();
+  }
+  if (response.status === 400) throw new Error("This page will not query that transaction.");
+  if (!response.ok) throw new NetworkError();
+  try {
+    return (await response.json()) as unknown;
+  } catch {
+    throw new NetworkError();
+  }
+}

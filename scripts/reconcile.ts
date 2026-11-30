@@ -9,14 +9,23 @@
  * When `deployments/ledger-qor.json` records a finished native-QOR ledger, it is reconciled the
  * same way, and each matched QOR payout's recipient must show the same amount as an x/bank `uqor`
  * change across the payout's block (read at historical heights over the LCD).
+ *
+ * A payout the payer made with a Native `MsgCrossVMCall` (`deployments/native/`) runs the ledger on
+ * the EVM without an Ethereum transaction, so `eth_getLogs` has no `Moved` event for it. For those
+ * payouts the recorded Native transaction stands in for the event: its two Cross-VM hops and its
+ * receipt are read from the block, and the amount and commitment are recomputed from the calldata
+ * the payer signed in it (never copied from storage).
  */
 import { readFileSync } from "node:fs";
 import { TESTNET } from "haven-pq-kit/network";
 import { decodeEventLog, getAddress, type Abi, type Address, type Hex } from "viem";
 import { reconcile, type PayoutRow, type ReceiptRow } from "../src/ts/receipt.js";
 import { evmClient } from "./lib/chain.js";
-import { UQOR_WEI, bankDelta } from "./lib/native.js";
-import { QOR_ARTIFACT, QOR_DEPLOY, qorLedgerDoc, qorLedgerExists } from "./lib/qor.js";
+import { UQOR_WEI, bankDelta, nativeReceipt } from "./lib/native.js";
+import { QOR_ARTIFACT, QOR_DEPLOY, qorLedgerDoc, qorLedgerExists, type QorLedger } from "./lib/qor.js";
+import { NATIVE_QOR, PAY_QOR, REFUND_QOR, commitmentOf } from "../src/ts/ledger.js";
+import { checkNativeCall, readNativeCall } from "../src/ts/native-call.js";
+import { decodeLedgerCall, fetchNativeTx, nativeRecords } from "./lib/xvm.js";
 
 /** `eth_getLogs` on Diana refuses a range wider than 10,000 blocks. */
 const LOG_SPAN = 10_000n;
@@ -37,7 +46,44 @@ type Target = {
   doc: LedgerDoc;
   /** The recipient's qor1 address, for a ledger whose payouts are x/bank `uqor`. */
   bankAccount?: (to: string) => string;
+  /** The QOR ledger, whose payouts may also come from the payer's Native `MsgCrossVMCall`. */
+  qor?: QorLedger;
 };
+
+/**
+ * The `Moved` a payout made through a Native `MsgCrossVMCall` would have logged, rebuilt from the
+ * recorded transaction. Returns undefined when no landed native record names this ledger.
+ */
+async function nativeMoved(qor: QorLedger, payoutCount: bigint): Promise<{ moved: Map<string, NonNullable<PayoutRow["moved"]>>; block: Map<string, bigint>; lines: string[] }> {
+  const moved = new Map<string, NonNullable<PayoutRow["moved"]>>();
+  const block = new Map<string, bigint>();
+  const lines: string[] = [];
+  for (const record of nativeRecords()) {
+    if (record.outcome !== "landed" || !record.tx?.hash || !record.payout) continue;
+    const facts = readNativeCall(await fetchNativeTx(record.tx.hash, 3));
+    const check = checkNativeCall(facts, { outcome: "landed", payer: qor.payerQor, ledger: qor.ledger, ledgerAccount: qor.ledgerAccount, receipts: qor.receipts, send: record.send });
+    if (!check.ok || !check.calldata) throw new Error(`native ${record.scene} ${record.tx.hash}: ${check.reason}`);
+    const call = decodeLedgerCall(check.calldata as Hex);
+    const id = BigInt(record.payout.id);
+    if (id >= payoutCount) throw new Error(`native ${record.scene} names payout ${id}, but payoutCount() is ${payoutCount}`);
+    const refund = call.fn === "refund";
+    const to = refund ? qor.payer : qor.payee;
+    const commitment = commitmentOf({ chainId: 9800n, ledger: qor.ledger, action: refund ? REFUND_QOR : PAY_QOR, to, token: NATIVE_QOR, amount: call.amount, nonce: id, signature: call.signature });
+    moved.set(id.toString(), {
+      to,
+      refund,
+      amount: call.amount,
+      receiptId: BigInt(check.receiptId ?? "0"),
+      // The height the receipt book itself recorded for this receipt.
+      nativeHeight: BigInt((await nativeReceipt(qor.receipts, BigInt(check.receiptId ?? "0"))).height),
+      commitment,
+      tx: record.tx.hash,
+    });
+    block.set(id.toString(), BigInt(facts.height));
+    lines.push(`native    payout ${id} came from the payer's MsgCrossVMCall ${record.tx.hash} (block ${facts.height}, receipt ${check.receiptId}); no EVM log exists for it`);
+  }
+  return { moved, block, lines };
+}
 
 async function smart<T>(contract: string, query: unknown): Promise<T> {
   const encoded = Buffer.from(JSON.stringify(query), "utf8").toString("base64");
@@ -116,6 +162,17 @@ async function reconcileLedger(target: Target): Promise<number> {
   }
 
   const payoutCount = BigInt(String(await read("payoutCount")));
+  const nativeLines: string[] = [];
+  if (target.qor) {
+    const native = await nativeMoved(target.qor, payoutCount);
+    for (const [id, row] of native.moved) {
+      if (moved.has(id)) throw new Error(`payout ${id} has both a Moved event and a native MsgCrossVMCall record`);
+      moved.set(id, row);
+      const height = native.block.get(id);
+      if (height !== undefined) movedBlock.set(id, height);
+    }
+    nativeLines.push(...native.lines);
+  }
   const payouts: PayoutRow[] = [];
   for (let id = 0n; id < payoutCount; id++) {
     const stored = await read("payout", [id]);
@@ -158,12 +215,13 @@ async function reconcileLedger(target: Target): Promise<number> {
   console.log(`== ${target.label}`);
   console.log(`ledger        ${ledger} / ${ledgerAccount}`);
   console.log(`receipt book  ${book} (${count} receipts)`);
-  console.log(`EVM           payoutCount() ${payoutCount}, ${moved.size} Moved events in blocks ${deployBlock}..${latest}`);
+  console.log(`EVM           payoutCount() ${payoutCount}, ${moved.size - nativeLines.length} Moved events in blocks ${deployBlock}..${latest}${nativeLines.length ? `, ${nativeLines.length} payouts from native MsgCrossVMCall` : ""}`);
   console.log("");
   for (const row of result.matched) {
     const kind = row.refund ? "refund" : "pay   ";
     console.log(`match     payout ${row.payout} ${kind} ${row.amount} <-> receipt ${row.receipt}  ${row.tx ?? ""}`);
   }
+  for (const line of nativeLines) console.log(line);
   for (const line of bankLines) console.log(line);
   for (const row of result.otherSenders) {
     console.log(`not ours  receipt ${row.id} from ${row.sender}`);
@@ -190,6 +248,7 @@ async function main(): Promise<void> {
       abi,
       doc,
       bankAccount: (to) => (getAddress(to) === qor.payer ? qor.payerQor : qor.payeeQor),
+      qor,
     });
   } else {
     console.log(`== QOR ledger: ${QOR_DEPLOY} has no finished deploy, skipped`);

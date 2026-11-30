@@ -345,7 +345,7 @@ async function checkHash(scene: Scene, hash: string, rpc: Rpc, native: ReadNativ
   };
 }
 
-function decodeKey(data: Hex): Uint8Array | null {
+export function decodeKey(data: Hex): Uint8Array | null {
   if (data.length < 2 + 64 * 2) return null;
   const [registered, algorithmId, pubkey, possessionProven] = decodeAbiParameters(statusAbi[0].outputs, data);
   if (!registered || !possessionProven || Number(algorithmId) !== ML_DSA_87) return null;
