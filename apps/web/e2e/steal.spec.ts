@@ -22,10 +22,12 @@ for (const width of [390, 1440]) {
     await mockRpc(page, methods);
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/verify#steal");
-    await expect(page.getByRole("heading", { name: /Try to steal it/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: /Try to steal it/ })).toBeVisible();
 
     await page.getByRole("button", { name: "Run every attempt" }).click();
     const panel = page.locator("#steal");
+    // Each attempt is one line until opened; open them all to read the decoded reverts.
+    await panel.getByRole("button", { name: "Show all details" }).click();
     await expect(panel.getByText("Refused by the contract")).toHaveCount(5, { timeout: 20_000 });
     await expect(panel.getByText("Unexpected answer")).toHaveCount(0);
     await expect(panel.getByText("SignatureInvalid()").first()).toBeVisible();
@@ -49,8 +51,9 @@ for (const width of [390, 1440]) {
 test("try to steal it says the testnet could not be reached when the RPC fails", async ({ page }) => {
   await page.route(RPC, (route) => route.abort("failed"));
   await page.goto("/verify#steal");
-  await page.getByRole("button", { name: "Try it: forge a signature" }).click();
   const forge = page.locator('[data-attack="forge"]');
+  await forge.locator("summary").click();
+  await page.getByRole("button", { name: "Try it: forge a signature" }).click();
   await expect(forge.getByText("Could not reach the testnet").first()).toBeVisible();
   await expect(page.locator("#steal").getByText("Refused by the contract")).toHaveCount(0);
 });

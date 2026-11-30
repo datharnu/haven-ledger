@@ -1,24 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CompactRow, ToggleAll, shortHash, useOpenRows } from "@/components/compact-row";
+import { idleStatus, useSectionReport, type SectionStatus } from "@/components/verify-board";
 import scenes from "@/lib/fixtures/scenes.json";
 import { NETWORK, NO_HASH, verifyQorScene, verifyScene, type Expect, type Outcome, type Rpc, type Verdict } from "@/lib/check";
 import { qorScenes } from "@/lib/qor-scenes";
 import { browserBank, browserNative, browserRpc } from "@/lib/rpc";
 
 type Asset = "fusd" | "qor";
-type SceneInput = { scene: number; hash: string | null; expect: Expect };
+type SceneInput = { scene: number; title: string; hash: string | null; expect: Expect };
 
 /** The fUSD scenes are the default. The QOR ledger's scenes come from their own fixture and also read the bank lane. */
 const SOURCES: Record<Asset, { scenes: SceneInput[]; heading: string; button: string; verify: (scene: SceneInput, rpc: Rpc) => Promise<Verdict> }> = {
   fusd: {
-    scenes: scenes.scenes.map((scene) => ({ scene: scene.scene, hash: scene.hash, expect: scene.expect as Expect })),
+    scenes: scenes.scenes.map((scene) => ({ scene: scene.scene, title: scene.title, hash: scene.hash, expect: scene.expect as Expect })),
     heading: "Scene",
     button: "Verify both lanes",
     verify: (scene, rpc) => verifyScene(scene, rpc, browserNative),
   },
   qor: {
-    scenes: qorScenes.scenes.map((scene) => ({ scene: scene.scene, hash: scene.hash, expect: scene.expect })),
+    scenes: qorScenes.scenes.map((scene) => ({ scene: scene.scene, title: scene.title, hash: scene.hash, expect: scene.expect })),
     heading: "QOR scene",
     button: "Verify the QOR ledger",
     verify: (scene, rpc) => verifyQorScene(scene, rpc, browserNative, browserBank),
@@ -79,6 +81,7 @@ export function VerifyDesk({ autostart, asset = "fusd" }: { autostart: boolean; 
   }, [autostart]);
 
   const done = rows.filter((row) => row.state === "done");
+  const count = (outcome: Outcome) => done.filter((row) => row.verdict?.outcome === outcome).length;
   const offline = done.filter((row) => row.verdict?.outcome === "offline");
   const reading = rows.findIndex((row) => row.state === "reading");
   const banner = running
@@ -98,6 +101,28 @@ export function VerifyDesk({ autostart, asset = "fusd" }: { autostart: boolean; 
           ]
             .filter((part) => !part.startsWith("0 "))
             .join(" ");
+
+  // The overview card says the same thing as the banner, in one line.
+  const status = useMemo<SectionStatus>(() => {
+    if (!running && done.length === 0) return idleStatus(rows.length);
+    const matched = count("agreed") + count("refused") + count("no-hash");
+    const base = { total: rows.length, checked: done.length, matched, mismatched: count("failed"), offline: offline.length };
+    if (running) return { ...base, state: "running", text: reading >= 0 ? `Checking ${reading + 1} of ${rows.length}` : "Reading the testnet" };
+    if (offline.length > 0) return { ...base, state: "done", text: NETWORK };
+    const text = [
+      `${done.length} checked`,
+      `${count("agreed")} agreed`,
+      `${count("refused")} refused`,
+      `${count("no-hash")} no hash`,
+      `${count("failed")} do not match`,
+    ]
+      .filter((part, index) => index === 0 || !part.startsWith("0 "))
+      .join(" · ");
+    return { ...base, state: "done", text };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, running]);
+  useSectionReport(asset, status, run);
+  const rowsOpen = useOpenRows(rows.map((row) => row.scene));
 
   return (
     <div>
@@ -120,23 +145,29 @@ export function VerifyDesk({ autostart, asset = "fusd" }: { autostart: boolean; 
           </button>
         ) : null}
       </div>
-      <p aria-live="polite" className="mt-4 max-w-[62ch] text-[15px] text-muted">
-        {banner}
-      </p>
-      <ol className="mt-8 divide-y divide-line border-t border-line">
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <p aria-live="polite" className="max-w-[62ch] text-[15px] text-muted">
+          {banner}
+        </p>
+        <ToggleAll all={rowsOpen.all} onClick={rowsOpen.toggleAll} />
+      </div>
+      <ol className="mt-4 divide-y divide-line border-t border-b border-line">
         {rows.map((row) => {
           const chip = chipOf(row);
           const verdict = row.verdict;
+          const title = source.scenes.find((scene) => scene.scene === row.scene)?.title;
           return (
-            <li key={row.scene} className="py-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="text-[18px] font-medium tracking-[-0.02em] text-ink">
-                  {source.heading} {row.scene}
-                </h2>
-                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium tracking-[0.04em] uppercase ${chip.className}`}>
-                  {chip.label}
-                </span>
-              </div>
+            <CompactRow
+              key={row.scene}
+              title={`${source.heading} ${row.scene}`}
+              subtitle={title}
+              chip={chip}
+              meta={shortHash(row.hash) ?? "no hash"}
+              open={rowsOpen.isOpen(row.scene)}
+              onOpenChange={(value) => rowsOpen.set(row.scene, value)}
+              attrs={{ "data-scene": `${asset}-${row.scene}` }}
+            >
+              {title ? <p className="max-w-[62ch] text-[14px] text-muted">{title}</p> : null}
               <p className={row.hash ? "num mt-2 text-[12px] break-all text-faint" : "mt-2 max-w-[62ch] text-[15px] text-ink"}>{row.hash ?? NO_HASH}</p>
               {verdict && verdict.outcome !== "no-hash" ? (
                 <div className="mt-4 min-w-0">
@@ -165,7 +196,7 @@ export function VerifyDesk({ autostart, asset = "fusd" }: { autostart: boolean; 
                   ) : null}
                 </div>
               ) : null}
-            </li>
+            </CompactRow>
           );
         })}
       </ol>

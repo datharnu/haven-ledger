@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { CompactRow, ToggleAll, shortHash, useOpenRows } from "@/components/compact-row";
+import { idleStatus, useSectionReport, type SectionStatus } from "@/components/verify-board";
 import { NETWORK } from "@/lib/check";
 import { verifyNativeCall, type NativeVerdict } from "@/lib/check-native";
 import { hasNativeCalls, nativeCalls } from "@/lib/native-calls";
@@ -54,9 +56,31 @@ export function NativePanel() {
             .filter((part) => !part.startsWith("0 "))
             .join(" ");
 
+  const status = useMemo<SectionStatus>(() => {
+    if (!hasNativeCalls()) return idleStatus(0, "Not yet recorded");
+    if (!running && done.length === 0) return idleStatus(rows.length);
+    const count = (outcome: NativeVerdict["outcome"]) => done.filter((row) => row.verdict?.outcome === outcome).length;
+    const base = {
+      total: rows.length,
+      checked: done.length,
+      matched: count("landed") + count("rolled-back"),
+      mismatched: count("failed"),
+      offline: count("offline"),
+    };
+    if (running) return { ...base, state: "running", text: "Reading the testnet" };
+    if (base.offline > 0) return { ...base, state: "done", text: NETWORK };
+    const text = [`${done.length} checked`, `${count("landed")} landed`, `${count("rolled-back")} rolled back whole`, `${count("failed")} do not match`]
+      .filter((part, index) => index === 0 || !part.startsWith("0 "))
+      .join(" · ");
+    return { ...base, state: "done", text };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, running]);
+  useSectionReport("native", status, hasNativeCalls() ? run : undefined);
+  const rowsOpen = useOpenRows(calls.map((call) => call.scene));
+
   return (
-    <section id="native" aria-labelledby="native-heading" className="mt-20 border-t border-line pt-12">
-      <h2 id="native-heading" className="max-w-[24ch] text-[28px] leading-[1.1] font-medium tracking-[-0.03em] sm:text-[36px]">
+    <section id="native" aria-labelledby="native-heading" className="scroll-mt-20">
+      <h2 id="native-heading" className="max-w-[28ch] text-[26px] leading-[1.1] font-medium tracking-[-0.03em] sm:text-[32px]">
         Native to EVM to Native. <span className="serif text-muted">One signed transaction.</span>
       </h2>
       <p className="mt-4 max-w-[62ch] text-[16px] leading-[1.6] text-muted">
@@ -72,7 +96,7 @@ export function NativePanel() {
           will appear here with their Native hashes once broadcast.
         </p>
       ) : (
-        <div className="mt-8">
+        <div className="mt-6">
           <button
             type="button"
             onClick={() => void run()}
@@ -81,22 +105,31 @@ export function NativePanel() {
           >
             Verify the native calls
           </button>
-          <p aria-live="polite" className="mt-4 max-w-[62ch] text-[15px] text-muted">
-            {banner}
-          </p>
-          <ol className="mt-8 divide-y divide-line border-t border-line">
+          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+            <p aria-live="polite" className="max-w-[62ch] text-[15px] text-muted">
+              {banner}
+            </p>
+            <ToggleAll all={rowsOpen.all} onClick={rowsOpen.toggleAll} />
+          </div>
+          <ol className="mt-4 divide-y divide-line border-t border-b border-line">
             {calls.map((call, index) => {
               const row = rows[index];
               const chip = row?.state === "done" && row.verdict ? CHIP[row.verdict.outcome] : CHIP[row?.state === "reading" ? "reading" : "idle"];
               const verdict = row?.verdict;
               return (
-                <li key={call.scene} className="py-5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-3">
-                    <h3 className="text-[18px] font-medium tracking-[-0.02em] text-ink">
-                      Native call {call.scene}: {call.title}
-                    </h3>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium tracking-[0.04em] uppercase ${chip.className}`}>{chip.label}</span>
-                  </div>
+                <CompactRow
+                  key={call.scene}
+                  title={`Native call ${call.scene}`}
+                  subtitle={call.title}
+                  chip={chip}
+                  meta={shortHash(call.hash)}
+                  open={rowsOpen.isOpen(call.scene)}
+                  onOpenChange={(value) => rowsOpen.set(call.scene, value)}
+                  attrs={{ "data-native": String(call.scene) }}
+                >
+                  <p className="max-w-[62ch] text-[15px] text-ink">
+                    Native call {call.scene}: {call.title}
+                  </p>
                   <p className="num mt-2 text-[12px] break-all text-faint">{call.hash}</p>
                   <p className="mt-2 max-w-[62ch] text-[14px] text-muted">Recorded: {call.record}</p>
                   {verdict ? (
@@ -114,7 +147,7 @@ export function NativePanel() {
                       ) : null}
                     </div>
                   ) : null}
-                </li>
+                </CompactRow>
               );
             })}
           </ol>

@@ -6,9 +6,9 @@ import { PREFLIGHT_BLOCK, PREFLIGHT_RECEIPT } from "@/lib/spoof";
 export function SpoofCard() {
   const check = verifyLedgerReceipt(PREFLIGHT_RECEIPT, scenes.ledgerAccount);
   return (
-    <section aria-labelledby="spoof" className="mt-14 border-t border-line pt-10">
+    <section aria-labelledby="spoof" className="scroll-mt-20">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="spoof" className="text-[18px] font-medium tracking-[-0.02em] text-ink">
+        <h2 id="spoof" className="scroll-mt-32 text-[22px] leading-[1.15] font-medium tracking-[-0.03em] text-ink sm:text-[26px]">
           Spoofed receipt example
         </h2>
         <span className="rounded-full bg-refused-soft px-2.5 py-0.5 text-[11px] font-medium tracking-[0.04em] text-refused uppercase">

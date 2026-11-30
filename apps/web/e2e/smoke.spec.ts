@@ -16,9 +16,11 @@ for (const width of [390, 1440]) {
     await expect(page.getByText("Nothing has been read from the testnet yet.")).toHaveCount(2);
     await expect(page.getByText("Nothing has been read from the testnet yet.").first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Verify/ }).first()).toBeVisible();
-    // The payer's native MsgCrossVMCall panel: recorded calls, or a plain "not yet recorded".
+    // One section at a time: the payer's native MsgCrossVMCall panel is its own tab (recorded calls, or "not yet recorded").
+    await page.getByRole("tab", { name: /Native calls/ }).click();
     await expect(page.getByRole("heading", { name: /Native to EVM to Native/ })).toBeVisible();
     await expect(page.getByText(/NOT YET RECORDED|No native call has been read yet\./).first()).toBeVisible();
+    await page.getByRole("tab", { name: /Spoofed receipt/ }).click();
     await expect(page.getByRole("heading", { name: "Spoofed receipt example" })).toBeVisible();
     await expect(page.getByText("Rejected: qor143f0ghn8slqguwez73087dvq8lqnuuukqdu9fl is not the ledger", { exact: false })).toBeVisible();
     overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
