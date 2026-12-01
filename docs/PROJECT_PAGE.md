@@ -28,7 +28,7 @@ A payer pays a contractor in fUSD or QOR on QoreChain's EVM side, and an auditor
 
 **Limits.** Testnet only, no external audit. Anyone can write to `qday-receipts`, so a reader must check the receipt sender, as `/verify` and `reconcile` do.
 
-README: "Judge it in 5 minutes", "Where the PQC checks are (for jurors)", "Credits".
+README: "Check it in 2 minutes", "Proof table", "Where the PQC checks are (for jurors)", "Credits"; long evidence in `docs/EVIDENCE.md`.
 
 ## 4. Kits & SDKs to tick
 
@@ -55,8 +55,8 @@ Unticked:
 | Cross-VM, Native to EVM (`MsgCrossVMCall`) | ✅ | Auto: a native `MsgCrossVMCall` signed by a listed address. **List the payer `qor1fw43p6292ljewm7l2hxtu47jd8v66hmkyajz4q` on the page** (section 6) so the checker attributes these to the project, not to `spike` | Payer's hybrid-signed `MsgCrossVMCall` into `HavenLedgerQor.pay` `341B2B16…30BE` (receipt #82) and failing twin `845938AA…AB19`; bank `MsgSend` + call `39368BFD…E75D` (receipt #83) and failing twin `7030605B…C629` (`deployments/native/`) |
 | Approved Native contracts | ✅ | Declared, **checked by hand** (auto-verify only covers codes 859–863; `qday-receipts` is code 865) | `qday-receipts` `qor1xjayq5…gltw8` is in `bridge_allowed_targets`, pinned to code 865 (`/qorechain/crossvm/v1/params`); unlisted target refused, Scene 7 (`deployments/preflight.json`) |
 | EVM window (incl. scoped) | ✅ | Auto | Scoped `[ledger, 0x…0901]` (`scripts/scenes.ts:291`); Scene 1 open `49702ECC…E88E` |
-| Hybrid ML-DSA-87 transactions | ✅ | Auto | Every window open/close (`pqc` tier), README "Window open and close hashes" |
-| PQC key registration with proof of possession | ✅ | Auto | Payer enrolment `E8B758F2…EA33` (README "Evidence: testnet addresses") |
+| Hybrid ML-DSA-87 transactions | ✅ | Auto | Every window open/close (`pqc` tier), `docs/EVIDENCE.md` "Window open and close hashes"; the payer's 4 native `MsgCrossVMCall`s are hybrid-signed too |
+| PQC key registration with proof of possession | ✅ | Auto | Payer enrolment `E8B758F2…EA33` (`docs/EVIDENCE.md`, payer setup under "Deploy and fund") |
 | Test tokens fUSD/fETH/fBTC | ✅ | Auto (fUSD) | Payer `MsgConvertCoin` `9ECA49BB…925F` (`deployments/fund-ledger.json`); payouts Scenes 1/6 |
 | Solidity PQC key status | ✅ | Declared, **checked by hand** | `payerAuth.init` `src/HavenLedger.sol:83`, `src/HavenLedgerQor.sol:93` → `PqAuth._loadKey` → `0x…0a02` |
 | Solidity PQC signature check | ✅ | Declared, **checked by hand** | `payerAuth.authorize` `src/HavenLedger.sol:148`, `src/HavenLedgerQor.sol:184` → `0x…0a01`; Scenes 4/5 reverted `SignatureInvalid` (`0x5db0afa4…fad`, `0xc78e0efe…4677`) |
@@ -84,7 +84,7 @@ Network `qorechain-diana`, EVM chain ID 9800. List the two contract `qor1` names
 
 ### Key transactions
 
-Same rows as the README [Proof table](https://github.com/datharnu/haven-ledger#proof-table).
+The README [Proof table](https://github.com/datharnu/haven-ledger#proof-table) rows, plus the junk-signature and refund rows (full list in [`docs/EVIDENCE.md`](https://github.com/datharnu/haven-ledger/blob/main/docs/EVIDENCE.md)).
 
 **How to open these.** The explorer starts on mainnet: if a link says "Transaction not found", press **Testnet** once in its header (it reloads the same page and remembers the choice). Each **JSON** link reads the same record straight from the Diana REST API and needs no switch. EVM (`0x…`) transactions travel inside a Cosmos transaction and the explorer indexes only that carrier, so their **explorer** link opens the carrier (a different hash, holding one `MsgEthereumTx`), while the **JSON** link finds it by the `0x` hash. A refused (reverted) EVM call still shows "success" on the explorer because its fee was paid: the refusal is `"ethereumTxFailed": "execution reverted"` in the JSON, and receipt status `0x0` in `npm run evidence` and on https://haven-ledger-nine.vercel.app/verify.
 
@@ -106,7 +106,7 @@ Same rows as the README [Proof table](https://github.com/datharnu/haven-ledger#p
 | **Bank send + call, one Native tx.** `MsgSend` 0.5 QOR to the ledger + `MsgCrossVMCall` pay 0.2 QOR, both kept in block 11028678: receipt #83, ledger bank +300,000 uqor, payee +200,000 | `39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D` | [explorer](https://explore.qore.network/tx/39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D) |
 | **Rolled back across both messages.** `MsgSend` 0.5 QOR + `MsgCrossVMCall` pay 10 QOR: `InsufficientBalance` after the receipt; block 11028689 refused it (code 14), receipt and bank send both undone (ledger and payee +0, nonce stayed 4) | `7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629` | [explorer](https://explore.qore.network/tx/7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629) |
 
-All scenes, window hashes, gas and fees: README "Evidence: deploy, fund, and all seven scenes" and "Evidence: QOR ledger".
+All scenes, window hashes, gas and fees: [fUSD ledger](https://github.com/datharnu/haven-ledger/blob/main/docs/EVIDENCE.md#evidence-fusd-ledger-deploy-fund-and-scenes-22-november-2026) (6 of 7 scenes broadcast; Scene 7 refused in preflight, no hash; Scene 8 skipped by design), [QOR ledger](https://github.com/datharnu/haven-ledger/blob/main/docs/EVIDENCE.md#evidence-qor-ledger-23-november-2026) and [native calls](https://github.com/datharnu/haven-ledger/blob/main/docs/EVIDENCE.md#native--evm--native-the-payers-own-msgcrossvmcall) in `docs/EVIDENCE.md`.
 
 ## 7. Links
 
@@ -114,7 +114,8 @@ All scenes, window hashes, gas and fees: README "Evidence: deploy, fund, and all
 - Live demo: https://haven-ledger-nine.vercel.app (record) · https://haven-ledger-nine.vercel.app/verify (Verify everything: fUSD ledger, QOR ledger, native calls, steal attempts and spoofed receipt in one click; no wallet) · https://haven-ledger-nine.vercel.app/verify#steal (try to steal it)
 - Video (2:56): https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view
 - For judges:
-  - Judge it in 5 minutes: https://github.com/datharnu/haven-ledger#judge-it-in-5-minutes
+  - Check it in 2 minutes: https://github.com/datharnu/haven-ledger#judge-it-in-5-minutes
+  - Full judging path and all evidence: https://github.com/datharnu/haven-ledger/blob/main/docs/EVIDENCE.md
   - Proof table (Cross-VM evidence for the manual check, full hashes and links): https://github.com/datharnu/haven-ledger#proof-table
   - Where the PQC checks are: https://github.com/datharnu/haven-ledger#where-the-pqc-checks-are-for-jurors
   - Judging rubric: https://github.com/datharnu/haven-ledger#judging-rubric-official-weights
