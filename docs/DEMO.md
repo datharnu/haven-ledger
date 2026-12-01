@@ -1,6 +1,6 @@
 # Shot list
 
-The film has not been recorded. This is the list to film. It runs 3 minutes. Nothing in it is a claim that the film exists.
+The film is recorded: [demo video (2:56)](https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view), a motion-graphics explainer built from the recorded evidence plus an unedited recording of the live `/verify` and `/verify#steal` pages (30 November 2026 cut). What follows is the original shot list (planned at 3 minutes, written before filming, when `/verify` had only the **Verify both lanes** button; it now opens with **Verify everything**); the final cut differs.
 
 Say the words as written. Do not add a wallet, a new transaction, or a third name. The hashes are already on testnet. Opening one does not send a transaction.
 

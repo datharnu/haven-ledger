@@ -1,6 +1,6 @@
 # Haven Ledger: project page (build.qorechain.io)
 
-Form-ready text for the project page, in the order of the form. Every address, hash and count below is copied from `README.md`, `docs/kits.md` and `deployments/*.json` (checked 24 November 2026). Track: **Cross-VM**.
+Form-ready text for the project page, in the order of the form. Every address, hash and count below is copied from `README.md`, `docs/kits.md` and `deployments/*.json` (checked 1 December 2026). Track: **Cross-VM**.
 
 ## 1. Project name and tagline
 
@@ -111,7 +111,7 @@ All scenes, window hashes, gas and fees: README "Evidence: deploy, fund, and all
 ## 7. Links
 
 - Repository (Apache-2.0): https://github.com/datharnu/haven-ledger
-- Live demo: https://haven-ledger-nine.vercel.app (record) · https://haven-ledger-nine.vercel.app/verify (Verify both lanes, Verify the QOR ledger; no wallet)
+- Live demo: https://haven-ledger-nine.vercel.app (record) · https://haven-ledger-nine.vercel.app/verify (Verify everything: fUSD ledger, QOR ledger, native calls, steal attempts and spoofed receipt in one click; no wallet) · https://haven-ledger-nine.vercel.app/verify#steal (try to steal it)
 - Video (2:56): https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view
 - For judges:
   - Judge it in 5 minutes: https://github.com/datharnu/haven-ledger#judge-it-in-5-minutes

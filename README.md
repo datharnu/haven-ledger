@@ -1,4 +1,21 @@
-# Haven Ledger
+<p align="center">
+  <img src="docs/logo.svg" width="72" alt="Haven Ledger logo" />
+</p>
+<h1 align="center">Haven Ledger</h1>
+<p align="center"><strong>An EVM payout and its Native receipt in one Cross-VM call: both land, or neither does.</strong></p>
+<p align="center">
+  <a href="https://build.qorechain.io/p/haven-ledger"><img src="https://build.qorechain.io/badge/haven-ledger.svg" alt="Built on QoreChain" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache-2.0" /></a>
+  <a href="https://github.com/datharnu/haven-ledger/actions/workflows/test.yml"><img src="https://github.com/datharnu/haven-ledger/actions/workflows/test.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/network-qorechain--diana%20testnet-6fa8dc" alt="Network: qorechain-diana testnet" />
+</p>
+<p align="center"><a href="https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view">Demo video (2:56)</a> · <a href="https://haven-ledger-nine.vercel.app">Live demo</a> · <a href="https://haven-ledger-nine.vercel.app/verify">Verify everything (no wallet)</a> · <a href="https://haven-ledger-nine.vercel.app/verify#steal">Try to steal it</a> · <a href="#judge-it-in-5-minutes">Judge in 5 minutes</a> · <a href="#proof-table">Proof table</a></p>
+
+<p align="center">
+  <a href="https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view"><img src="docs/video-cover.jpg" width="880" alt="Watch the Haven Ledger demo" /></a>
+  <br />
+  <sub><a href="https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view">▶ Watch demo (2:56)</a></sub>
+</p>
 
 **A payer pays a contractor or grantee in fUSD on QoreChain's EVM side; an auditor or a Cosmos-side app reads the payment trail on the Native side. Haven Ledger keeps the two from ever disagreeing: every payout writes its receipt into the governance-approved Native CosmWasm contract `qday-receipts` in the same EVM call, and if either lane refuses, neither changes.**
 
@@ -7,14 +24,6 @@ The reader on the Native side does not have to trust the payer, the relayer, or 
 **Two ledgers, one rule.** The original `HavenLedger` pays fUSD (an EVM ERC-20). A second contract, `HavenLedgerQor`, pays native QOR. QOR is the chain's bank coin (`uqor`), so its payouts change **two Native facts in the same transaction**: the payee's x/bank balance and the `qday-receipts` receipt. On 23 November 2026 a 1 QOR payout raised the payee's Native bank balance by exactly 1,000,000 uqor at height 10611180 together with receipt #11, and a failing payout undid a receipt that had already been written (see [QOR ledger evidence](#evidence-qor-ledger-23-november-2026)).
 
 A payer funds a ledger with 1.000000 fUSD. When the payer signs a 0.100000 fUSD payout, the EVM transfer and Native receipt #4 land together in the same block — and when a note exceeds `qday-receipts`'s 140-character Native limit or the balance is short (5.00 against 0.90), both lanes roll back together and 0.000000 fUSD moves.
-
-[Demo video (2:56)](https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view) · [Live demo](https://haven-ledger-nine.vercel.app) · [Judge in 5 minutes](#judge-it-in-5-minutes) · [Run locally](#run-locally) · [What works today](#what-works-today)
-
-<p align="center">
-  <a href="https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view"><img src="docs/video-cover.jpg" width="880" alt="Watch the Haven Ledger demo" /></a>
-  <br />
-  <sub><a href="https://drive.google.com/file/d/12xlVsZfchazik2ovnh4zzk7lRcSDbljT/view">▶ Watch demo (2:56)</a></sub>
-</p>
 
 | Tested on QoreChain Diana (22 Nov 2026) | Result |
 | --- | --- |
@@ -30,7 +39,7 @@ What does the Native side get that a log would not? A guarantee in both directio
 
 What is the biggest risk? Anyone can write directly to `qday-receipts` (on 23 November 2026, 10 of its 12 receipts came from other senders), so a reader that skips checking the receipt's `sender` can be fooled by a fake receipt. The web verifier and `npm run reconcile` apply that check through one tested helper, `verifyLedgerReceipt` (`src/ts/receipt.ts`), and `/verify` shows a spoofed receipt being rejected; a third-party reader that skips the check is still exposed. In addition, the Cross-VM bridge and `qday-receipts` exist on Diana testnet only.
 
-How can a judge try it right now? Open [haven-ledger-nine.vercel.app/verify](https://haven-ledger-nine.vercel.app/verify) and click Verify both lanes to inspect the 7 fUSD scenes and 6 QOR scenes across EVM, Native CosmWasm and the Native bank live with no wallet, or clone the repo and run `npm run evidence` (51 checks, 0 keys).
+How can a judge try it right now? Open [haven-ledger-nine.vercel.app/verify](https://haven-ledger-nine.vercel.app/verify) and click **Verify everything** to run all 23 checks live with no wallet (7 fUSD scenes and 6 QOR scenes across EVM, Native CosmWasm and the Native bank, the payer's 4 native calls, 5 steal attempts and the spoofed receipt; each has its own tab), or clone the repo and run `npm run evidence` (51 checks, 0 keys).
 
 
 <a id="cross-vm-evidence-for-the-manual-check"></a>
@@ -61,7 +70,7 @@ The fest's automatic checker marks Cross-VM only for a native `MsgCrossVMCall` s
 | **Bank send + call, one Native transaction.** `MsgSend` 0.5 QOR payer → ledger `qor1` and `MsgCrossVMCall` pay 0.2 QOR, both kept in block 11028678: receipt #83, payout 3, ledger bank +300,000 uqor (+500,000 send, −200,000 payout), payee +200,000 | `39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D` | [explorer](https://explore.qore.network/tx/39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/39368BFD7C82EE398A28D564F36A7F0A0E10096CE4570ECBD396876D32AEE75D) |
 | **Rolled back across both messages.** `MsgSend` 0.5 QOR + `MsgCrossVMCall` pay 10 QOR: `InsufficientBalance` after the receipt was written; block 11028689 refused the whole transaction (code 14, `crossvm`), so the receipt **and the bank send** were undone: ledger and payee bank +0, nonce stayed 4 | `7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629` | [explorer](https://explore.qore.network/tx/7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629) · [JSON](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/7030605BBC82210C533E9F60C81C0D8B54E78CF5DF8316DAFF46B074533BC629) |
 
-Re-check without keys: `npm run evidence` and `npm run reconcile` from a clone, or [/verify](https://haven-ledger-nine.vercel.app/verify) (**Verify both lanes**, no wallet).
+Re-check without keys: `npm run evidence` and `npm run reconcile` from a clone, or [/verify](https://haven-ledger-nine.vercel.app/verify) (**Verify everything**, no wallet).
 
 ---
 
@@ -186,15 +195,15 @@ Everything below runs on QoreChain Diana (`qorechain-diana`, EVM chain ID `9800`
    npm ci
    npm run evidence
    ```
-   On 30 November 2026 `npm run evidence` printed 51 passed, 0 failed (fUSD ledger, QOR ledger including each QOR payout's Native bank balance change at its height, and the payer's four native `MsgCrossVMCall`s).
+   On 30 November 2026 `npm run evidence` printed 51 passed, 0 failed, and again on 1 December 2026 (fUSD ledger, QOR ledger including each QOR payout's Native bank balance change at its height, and the payer's four native `MsgCrossVMCall`s).
 3. Offline Foundry and TypeScript tests (no chain, no keys):
    ```bash
    forge build && forge test
    npm run typecheck && npm run test:ts
    ```
    Runs 67 Foundry tests (see [Evidence: Foundry tests, fuzzing, and invariants](#evidence-foundry-tests-fuzzing-and-invariants)) and 28 TypeScript tests; `cd apps/web && npm ci && npm run test:unit` runs 57 more for the web verifier.
-4. The payer's own native `MsgCrossVMCall`s (recorded 30 November 2026): on `/verify`, **Verify the native calls** in the **Native to EVM to Native** panel re-reads each of the four Native transactions from the browser (messages, hybrid signature, both Cross-VM hops, the payer's ML-DSA-87 signature against `pqcKeyStatus`, the stored payout, the receipt, and the bank balances across its block): 2 landed, 2 rolled back whole.
-5. Receipt ↔ payout reconciliation (read-only, no keys): `npm run reconcile` lists every `qday-receipts` receipt, keeps only those from the ledger's `qor1` address, and matches them both ways against `payout(i)` and the `Moved` events (for a native `MsgCrossVMCall` payout, against its Native transaction). On 30 November 2026 it printed `2 matched, 0 mismatched, 81 receipts from other senders ignored` for the fUSD ledger and `4 matched, 0 mismatched, 79 receipts from other senders ignored` for the QOR ledger (payouts 2 and 3 came from the payer's native calls; N grows as others use `qday-receipts`).
+4. The payer's own native `MsgCrossVMCall`s (recorded 30 November 2026): on `/verify`, open the **Native calls** tab (or [/verify#native](https://haven-ledger-nine.vercel.app/verify#native)); **Verify the native calls** re-reads each of the four Native transactions from the browser (messages, hybrid signature, both Cross-VM hops, the payer's ML-DSA-87 signature against `pqcKeyStatus`, the stored payout, the receipt, and the bank balances across its block): 2 landed, 2 rolled back whole.
+5. Receipt ↔ payout reconciliation (read-only, no keys): `npm run reconcile` lists every `qday-receipts` receipt, keeps only those from the ledger's `qor1` address, and matches them both ways against `payout(i)` and the `Moved` events (for a native `MsgCrossVMCall` payout, against its Native transaction). On 30 November 2026 it printed `2 matched, 0 mismatched, 81 receipts from other senders ignored` for the fUSD ledger and `4 matched, 0 mismatched, 79 receipts from other senders ignored` for the QOR ledger (payouts 2 and 3 came from the payer's native calls); on 1 December 2026 the book held 84 receipts and it printed `2 matched, 0 mismatched, 82 … ignored` and `4 matched, 0 mismatched, 80 … ignored` (the ignored count grows as others use `qday-receipts`).
 
 ---
 
@@ -219,7 +228,7 @@ The [builder FAQ](https://build.qorechain.io/faq) scores every track on the same
 
 | Criterion (weight) | Where to check it (in about a minute) | Honest limit |
 | --- | --- | --- |
-| **Works as described (25%)** | Open [/verify](https://haven-ledger-nine.vercel.app/verify) and click **Verify both lanes** (7 fUSD scenes across EVM and Native CosmWasm), then **Verify the QOR ledger** further down (6 QOR scenes, including each payout's Native bank balance change), with no wallet. From a clone, `npm run evidence` prints **51 passed, 0 failed** and `npm run reconcile` prints **2 matched** (fUSD) and **4 matched** (QOR, two of them from the payer's native `MsgCrossVMCall`), **0 mismatched** (no keys). `forge test` runs 67 tests, `npm run test:ts` 28 and the web verifier's Vitest 57, 0 failed. Full path: [Judge it in 5 minutes](#judge-it-in-5-minutes). | Testnet only: the bridge, `qday-receipts` and fUSD exist on `qorechain-diana` only. Scene 7 (unlisted target) was refused in preflight and never broadcast, and Scene 8 was skipped ([Deliberately absent](#deliberately-absent)). |
+| **Works as described (25%)** | Open [/verify](https://haven-ledger-nine.vercel.app/verify) and click **Verify everything** (all 23 checks, no wallet): the **fUSD ledger** tab (7 scenes across EVM and Native CosmWasm, own button **Verify both lanes**), the **QOR ledger** tab (6 scenes, including each payout's Native bank balance change, **Verify the QOR ledger**), **Native calls** (4), **Try to steal it** (5 attacks, also at [/verify#steal](https://haven-ledger-nine.vercel.app/verify#steal)) and **Spoofed receipt**. From a clone, `npm run evidence` prints **51 passed, 0 failed** and `npm run reconcile` prints **2 matched** (fUSD) and **4 matched** (QOR, two of them from the payer's native `MsgCrossVMCall`), **0 mismatched** (no keys). `forge test` runs 67 tests, `npm run test:ts` 28 and the web verifier's Vitest 57, 0 failed. Full path: [Judge it in 5 minutes](#judge-it-in-5-minutes). | Testnet only: the bridge, `qday-receipts` and fUSD exist on `qorechain-diana` only. Scene 7 (unlisted target) was refused in preflight and never broadcast, and Scene 8 was skipped ([Deliberately absent](#deliberately-absent)). |
 | **QoreChain tech usage (25%)** | Cross-VM bridge precompile `0x…0901` called inside `pay` / `refund` of `HavenLedger` `0x4B6E…6918` and `HavenLedgerQor` `0x0871…919b` ([addresses](#evidence-testnet-addresses)). The target, `qday-receipts` (`qor1xjayq5…gltw8`), is on the chain's `bridge_allowed_targets` list and pinned to `code_id 865` (`/qorechain/crossvm/v1/params`). Scene 1 `0x915c5f80…` wrote receipt #4 in the same transaction as the fUSD transfer; QOR Scene 1 `0xc41d45e3…` wrote receipt #11 with the payee's bank balance +1,000,000 uqor ([fUSD](#evidence-deploy-fund-and-all-seven-scenes-22-november-2026), [QOR](#evidence-qor-ledger-23-november-2026)). Windows scoped to `[ledger, 0x…0901]`, opened by hybrid ML-DSA-87 transactions; payer key registered with proof of possession (`E8B758F2…`); fUSD via `MsgConvertCoin` (`9ECA49BB…`). `pqcVerify` / `pqcKeyStatus` call sites: [Where the PQC checks are](#where-the-pqc-checks-are-for-jurors). | The deployer and relayer `spike` is shared by all four Haven entries, so the project page can show features proven by its other projects' transactions. Haven Ledger does not use AMM pools, QoreSeal or its key registry, smart accounts, MCP or QoreScan (`docs/kits.md`). |
 | **Post-quantum correctness and security (20%)** | Every `pay` and `refund` needs a fresh ML-DSA-87 signature from the payer (`PqAuth.authorize` → `pqcVerify`), and the payer's key status is checked at creation and on every call (`pqcKeyStatus`). Scenes 4 and 5: a junk signature and a replayed Scene 1 signature both reverted `SignatureInvalid` before the bridge was called; a `pay` signature cannot be reused on `refund`. Funds go only to the payer or payee fixed at creation. `NativeReceipt.sol` rejects a bridge reply with another sender, note or extra field (fuzzed, 256 runs). [`THREAT_MODEL.md`](THREAT_MODEL.md), [Where each attack or failure stops](#where-each-attack-or-failure-stops). | No external audit and no QCAI report. Anyone can write to `qday-receipts`; a reader must check that the receipt's `sender` is the ledger's `qor1` address, which `/verify` and `npm run reconcile` do through `verifyLedgerReceipt`, but a third-party reader must do the same. Foundry has no bridge or PQC precompiles, so contract tests use mocks; live behaviour is proven on testnet. |
 | **Originality (15%)** | Rollback is proven live in both directions: a Native refusal reverted the whole EVM payout (Scene 2), and an EVM failure undid a Native receipt that had already been written (Scene 3) ([Rollback proven live](#rollback-proven-live-in-both-directions)). `HavenLedgerQor` pays native QOR, so one transaction moves the payee's Native bank balance and writes the receipt together. The receipt's author is the ledger's own `qor1` address, derived on chain (`Bech32.sol`), so no key can write as it. | It writes to an existing governance-approved contract rather than a new Native contract. In the fUSD ledger value moves on the EVM lane only, and QOR payouts are still sent by an EVM contract ([What the Native side gets](#what-the-native-side-gets)). The call shape follows QoreChain's `workshop-3/02-cross-vm` ([Credits](#credits)). |
@@ -261,10 +270,11 @@ All ML-DSA-87 checks go through the vendored kit `haven-pq-kit` (git submodule `
 ### Observed
 
 - Deployed and funded `HavenLedger` on `qorechain-diana` on 22 November 2026, and completed all 7 recorded scenes ([full hashes and final balances](#evidence-deploy-fund-and-all-seven-scenes-22-november-2026)).
-- Automated checks passed on 22 November 2026: `npm run evidence` (47 passed, 0 failed, 23 Nov; 51 passed, 0 failed on 30 Nov with the four native calls), `forge test` (67 passed, 0 failed, 23 Nov), and GitHub Actions run `45005303250` (contract job).
+- Automated checks passed on 22 November 2026: `npm run evidence` (47 passed, 0 failed, 23 Nov; 51 passed, 0 failed on 30 Nov with the four native calls, and again on 1 Dec), `forge test` (67 passed, 0 failed, 23 Nov and 1 Dec), and GitHub Actions run `45005303250` (contract job).
 - `npm run reconcile` on 23 November 2026: `qday-receipts` held 7 receipts; receipts 4 and 5 came from the ledger and matched payouts 0 (pay 100,000) and 1 (refund 200,000) and their `Moved` events; receipts 1, 2, 3, 6, and 7 came from other senders and were set aside; 0 mismatches.
 - Live browser verification at `https://haven-ledger-nine.vercel.app/verify` passed on 22 November 2026 at 390px and 1440px (7 checked, 2 agreed on both lanes, 4 refused, 1 no hash, 0 overflow, 0 RPC errors).
 - The sender check and the labelled spoofed-receipt example are deployed on `https://haven-ledger-nine.vercel.app/verify` (page checked on 24 November 2026), alongside **Verify the QOR ledger**; they also pass locally (unit tests, Playwright smoke at 390px and 1440px).
+- The redesigned `/verify` is live (checked 1 December 2026): one **Verify everything** button over five tabs (fUSD ledger, QOR ledger, Native calls, Try to steal it, Spoofed receipt), each tab keeping its own button, and deep links such as [/verify#steal](https://haven-ledger-nine.vercel.app/verify#steal) open their tab.
 
 ### Built, not observed
 
@@ -308,7 +318,7 @@ Web app (`http://localhost:3000`):
 ```bash
 cd apps/web
 npm ci
-npm run dev           # / is the record, /verify runs Verify both lanes
+npm run dev           # / is the record, /verify runs Verify everything
 ```
 
 Do not re-run `npm run deploy`, `npm run fund-account`, `npm run fund-ledger`, or `npm run scenes` (finished reports throw `already ran`). `npm run native -- <1-4>` prints its plan and reads the chain only; it signs nothing without `--simulate` or `--broadcast`.
